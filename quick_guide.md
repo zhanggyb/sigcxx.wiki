@@ -1,8 +1,4 @@
 
-# Quick Guide
-
-------
-
 ## Declaring Events
 
 ## Connecting Events

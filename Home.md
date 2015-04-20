@@ -6,10 +6,10 @@ Welcome to the libCppEvent wiki!
 
 libCppEvent is a simple C++11 event/delegate framework based on fast C++
 delegates, inspired by:
-  * [Member Function Pointers and the Fastest Possible C++ Delegates](http://www.codeproject.com/Articles/7150/Member-Function-Pointers-and-the-Fastest-Possible) by Don Clugston
-  * [The Impossibly Fast C++ Delegates](http://www.codeproject.com/Articles/11015/The-Impossibly-Fast-C-Delegates) by by Sergey Ryazanov
-  * [Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement) by JaeWook Choi
-  * [CppEvents](http://code.google.com/p/cpp-events/) by Nickolas V. Pohilets
+* [Member Function Pointers and the Fastest Possible C++ Delegates](http://www.codeproject.com/Articles/7150/Member-Function-Pointers-and-the-Fastest-Possible) by Don Clugston
+* [The Impossibly Fast C++ Delegates](http://www.codeproject.com/Articles/11015/The-Impossibly-Fast-C-Delegates) by by Sergey Ryazanov
+* [Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement) by JaeWook Choi
+* [CppEvents](http://code.google.com/p/cpp-events/) by Nickolas V. Pohilets
 
 CppEvent currently lives on [GitHub](https://github.com/zhanggyb/libCppEvent).
 
@@ -20,6 +20,6 @@ file. The license is also included at the top of each source file.
 
 ## More information
 
-- Introduction to C++ delegate
+- [Introduction to C++ delegate](delegate)
 - [Quick Guide](quick_guide)
 - Known issues and limitation
