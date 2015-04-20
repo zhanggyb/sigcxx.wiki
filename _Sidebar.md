@@ -1,1 +1,1 @@
-- [Quick Guide](quick_guide)
+[Quick Guide](quick_guide)
