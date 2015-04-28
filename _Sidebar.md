@@ -1,2 +1,2 @@
-[Delegate Implementation](delegate)
 [Quick Guide](quick_guide)
+[Delegate Implementation](delegate)

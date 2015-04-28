@@ -11,7 +11,7 @@ delegates, inspired by:
 * [Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement) by JaeWook Choi
 * [CppEvents](http://code.google.com/p/cpp-events/) by Nickolas V. Pohilets
 
-CppEvent currently lives on [GitHub](https://github.com/zhanggyb/libCppEvent).
+libCppEvent currently lives on [GitHub](https://github.com/zhanggyb/libCppEvent).
 
 ## License
 
@@ -20,6 +20,6 @@ file. The license is also included at the top of each source file.
 
 ## More information
 
-- [Introduction to C++ delegate](delegate)
 - [Quick Guide](quick_guide)
+- [Introduction to C++ delegate](delegate)
 - Known issues and limitation
