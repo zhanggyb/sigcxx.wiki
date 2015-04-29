@@ -132,4 +132,37 @@ btn1->clicked().connect(btn2->clicked());
 
 Click btn1 will fire clicked() event in btn2.
 
-## Virtual Events
+## Virtual Member Function
+
+Member function that is connected to an event can be virtual and abstract (pure
+  virtual).
+
+**Example 5.** Connect Event to a virtual method
+
+```c++
+
+class Widget: public CppEvent::Trackable;
+
+class AbstractDialog: public Widget
+{
+public:
+  AbstractDialog (Widget* parent)
+  {
+      ok_ = new Button;
+      ok->clicked().connect(this, &AbstractDialog::OnShowText);
+  }
+
+  virtual void OnShowText () = 0; // pure virtual
+
+private:
+
+  Button* ok_;
+};
+
+class Dialog: public AbstractDialog
+{
+public:
+    Dialog (Widget* parent);
+    virtual void OnShowText () = override;
+};
+```
