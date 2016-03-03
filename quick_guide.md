@@ -57,6 +57,10 @@ void Button::mousePress(MouseParams const & params)
 
 ## Connecting Events
 
+<div  align="center">
+<img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/example.png" width = "400" alt="Example" align=center />
+</div>
+
 Events can be connected to event handlers. In libCppEvent, event
 handlers are member functions bound to the specific object. There are
 no built-in delegates in C++. Internally libCppEvent uses delegate
@@ -114,7 +118,18 @@ private:
 };
 ```
 
+## Multicast
+
+<div  align="center">
+<img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/multicast.png" width = "400" alt="Example" align=center />
+</div>
+
+
 ## Event Chaining
+
+<div  align="center">
+<img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/eventchaining.png" width = "400" alt="Example" align=center />
+</div>
 
 A CppEvent::Event<> class can be used as an event handler too, as it's
 also a trackable object.
