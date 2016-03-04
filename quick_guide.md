@@ -26,7 +26,7 @@ Available cmake options:
 
 ## Declaring Event
 
-Use the template class `CppEvent::Event<>` to declare an event. In mose cased, you need to use it as a member variable of your class, you can put it in any area of `public`, `protected`, `private` as you want.
+Use the template class `CppEvent::Event<>` to declare an event. In mose cases, you need to use it as a member variable in your class, you can put it in any area of `public`, `protected`, `private` as you want.
 
 For example, suppose you are developing a GUI project, you may need a
 `clicked` event in a button class:
@@ -91,7 +91,7 @@ Connection is established by Connect() method of the
 - A pointer to a CppEvent::Trackable object
 - A pointer to the member function of the receiver object
 
-**Example 2.** Connect an 'OK' button to a label widget.
+**Example 2.** Connect a button to a label widget.
 
 ```c++
 
@@ -122,7 +122,7 @@ Use `Disconnect` method:
 
 ## Arguments
 
-Events can have arbitrary number of arguments. Types of arguments are specified as arguments for template class CppEvent::Event<>.
+Events can have arbitrary number of arguments. Types of arguments are specified as arguments for template class `CppEvent::Event<>`.
 
 For example:
 
@@ -155,7 +155,7 @@ You can delete this when being invoked:
 
 ## Multicast
 
-**Note:** `CppEvent::Event<>` support multicast, when you fire a event, it will invoke all connected methods.
+**Note:** `CppEvent::Event<>` support multicast, when you fire an event, it will invoke all connected methods.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/multicast.png" width = "400" alt="Example" align=center />
@@ -182,14 +182,14 @@ btn1->clicked().Connect(btn2->clicked());
 
 ```
 
-Click btn1 will fire clicked() event in btn2.
+Click btn1 will fire `clicked()` event in btn2.
 
 ## Virtual Member Function
 
-Member function that is connected to an event can be virtual and abstract (pure
+Member function which is connected to an event can be virtual and abstract (pure
   virtual).
 
-**Example 5.** Connect Event to a virtual method
+**Example 5.** Connect event to a virtual method
 
 ```c++
 
