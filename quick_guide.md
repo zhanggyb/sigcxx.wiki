@@ -1,4 +1,5 @@
-Here is a straight-forward guide to show you how to use the code.
+Quick Guide
+===========
 
 ## Build and Installation
 
@@ -14,17 +15,21 @@ $ cmake ../
 $ make && sudo make install
 ```
 
-By default, it will install header files to */usr/local/include*, and
-library binary to */usr/local/lib*.
+By default, it will install header files to `/usr/local/include`, and
+library binary to `/usr/local/lib`.
 
-## Declaring Events
+Available cmake options:
 
-An event object for invocation is used by sender object to perform
-notifications, usually it's a member variable of template class
-CppEvent::Event<>.
+- `CMAKE_INSTALL_PREFIX`: this is a built-in cmake option, which you can use to specify where to install the headers and library. Default is `/usr/local`.
+- `BUILD_UNIT_TEST`: A bool option to compile the unit test code. Default is `OFF`.
+- `WITH_QT5`: A bool option to compile test code to compare this project with Qt5 signal-slot. Default: `OFF`.
+
+## Declaring Event
+
+Use the template class `CppEvent::Event<>` to declare an event. In mose cased, you need to use it as a member variable of your class, you can put it in any area of `public`, `protected`, `private` as you want.
 
 For example, suppose you are developing a GUI project, you may need a
-*clicked* event in a button class:
+`clicked` event in a button class:
 
 **Example 1.** Button class with 'clicked' event
 
@@ -36,7 +41,7 @@ public:
     Button(Widget* parent);
 
     // Event connection interface
-    CppEvent::EventRef<> clicked()
+    inline CppEvent::Event<>& clicked ()
     {return clicked_;}
 
 protected:
@@ -51,40 +56,48 @@ private:
 
 void Button::mousePress(MouseParams const & params)
 {
-    clicked.Invoke();
+	// Do sth...
+    clicked_.Fire();
 }
 ```
 
+**Note:** an event object is not copyable. e.g.
+
+```c++
+	CppEvent::Event<> event1;
+	CppEvent::Event<> event2(event1);	// Error
+	CppEvent::Event<> event3;
+	event3 = event1;	// Error
+```
+
 ## Connecting Events
+
+Events can be connected to event handlers. In libCppEvent, event
+handlers are member functions bound to the specific object. Internally libCppEvent implement delegate in a way inspired by
+[Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement) by JaeWook Choi.
+
+In libCppEvent you cannot connect event to any member function. You
+can only connect an event to member functions of a CppEvent::Observer
+or subclass. This design makes sure when the Observer object is
+deleted, all event connection will be removed safely.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/example.png" width = "400" alt="Example" align=center />
 </div>
 
-Events can be connected to event handlers. In libCppEvent, event
-handlers are member functions bound to the specific object. There are
-no built-in delegates in C++. Internally libCppEvent uses delegate
-implementation inspired by
-[Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement)
-by JaeWook Choi.
+Connection is established by Connect() method of the
+`CppEvent::Event<>`. The method requires 2 arguments.
 
-In libCppEvent you cannot connect event to any member function. You
-can only connect an event to member functions of a CppEvent::Trackable
-or subclass. This design makes sure when the Trackable object is
-deleted, all event connection will be removed safely.
+- A pointer to a CppEvent::Trackable object
+- A pointer to the member function of the receiver object
 
-Connection is established by connect() method of the
-CppEvent::EventRef<>. It is a function that requires 2 arguments.
-* A pointer to a CppEvent::Trackable object
-* A pointer to the member of the receiver object
-
-**Example 2.** Connect an 'OK' button to a dialog
+**Example 2.** Connect an 'OK' button to a label widget.
 
 ```c++
 
-class Widget: public CppEvent::Trackable;
+class Widget: public CppEvent::Observer;
 
-class Dialog: public Widget
+class Label: public Widget
 {
 public:
 
@@ -93,32 +106,56 @@ public:
     void OnShowText ();
 };
 
-
 Button* btn = new Button;
+Label* lbl = new Label;
 
-Dialog* dlg = new Dialog;
+btn->clicked().Connect(lbl, &Label::OnShowText);
+```
 
-btn->clicked().connect(dlg, &Dialog::OnShowText);
+## Disconnecting Events
+
+Use `Disconnect` method:
+
+```c++
+	btn->clicked().Disconnect(lbl, &Label::OnShowText);
 ```
 
 ## Arguments
 
-Events can have arguments. Types of arguments are specified as arguments for template class CppEvent::Event<> and CppEvent::EventRef<>.
+Events can have arbitrary number of arguments. Types of arguments are specified as arguments for template class CppEvent::Event<>.
 
-**Example 3.** Event with arguments
+For example:
 
 ```c++
-class ToggleButton: public Widget
-{
-public:
-    ToggleButton(Widget* parent);
+	using namespace CppEvent;
+	
+	Event<Widget* sender, bool toggled> event1;
+	Event<const String& str, size_t length> event2;
+```
 
-private:
-    CppEvent::Event<bool> toggled_;
-};
+## Observer
+
+You can disconnect the event when being invoked in an observer:
+
+```c++
+	void Label::OnShowText (Button* sender)
+	{
+		sender->clicked().Disconnect(this, &Label::OnShowText);
+	}
+```
+
+You can delete this when being invoked:
+
+```c++
+	void Label::OnShowText ()
+	{
+		delete this;
+	}
 ```
 
 ## Multicast
+
+**Note:** `CppEvent::Event<>` support multicast, when you fire a event, it will invoke all connected methods.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/multicast.png" width = "400" alt="Example" align=center />
@@ -127,12 +164,12 @@ private:
 
 ## Event Chaining
 
-<div  align="center">
-<img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/eventchaining.png" width = "400" alt="Example" align=center />
-</div>
-
-A CppEvent::Event<> class can be used as an event handler too, as it's
+A `CppEvent::Event<>` object can be used as an event handler too, as it's
 also a trackable object.
+
+<div  align="center">
+<img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/eventchaining.png" width = "560" alt="Example" align=center />
+</div>
 
 **Example 4.** Event chaining
 
@@ -141,7 +178,7 @@ also a trackable object.
 Button* btn1 = new Button;
 Button* btn2 = new Button;
 
-btn1->clicked().connect(btn2->clicked());
+btn1->clicked().Connect(btn2->clicked());
 
 ```
 
@@ -180,4 +217,20 @@ public:
     Dialog (Widget* parent);
     virtual void OnShowText () = override;
 };
+
+AbstractDialog *dlg = new Dialog();
+btn1->clicked().Connect(dlg, &AbstractDialog::OnShowText);
+
 ```
+
+## Complex Example
+
+<div  align="center">
+<img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/complex.png" width = "400" alt="Example" align=center />
+</div>
+
+## Advice On Multi-thread Programming
+
+**Warning:** By default, libCppEvent does not provide any protection in multi-thread environment. You should take care of the racecondition in your code.
+
+*TBD*
