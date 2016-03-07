@@ -24,7 +24,7 @@ Available cmake options:
 - `BUILD_UNIT_TEST`: A bool option to compile the unit test code. Default is `OFF`.
 - `WITH_QT5`: A bool option to compile test code to compare this project with Qt5 signal-slot. Default: `OFF`.
 
-## Declaring Event
+## Declare Event
 
 Use the template class `CppEvent::Event<>` to declare an event. In mose cases, you need to use it as a member variable in your class, you can put it in any area of `public`, `protected`, `private` as you want.
 
@@ -38,45 +38,48 @@ class Button: public Widget
 {
 public:
 
-    Button(Widget* parent);
+    // ...
 
     // Event connection interface
     inline CppEvent::Event<>& clicked ()
     {return clicked_;}
-
-protected:
-
-    virtual void mousePress (MouseParams const & params);
 
 private:
 
     // Event implementation
     CppEvent::Event<> clicked_;
 };
-
-void Button::mousePress(MouseParams const & params)
-{
-	// Do sth...
-    clicked_.Fire();
-}
 ```
 
 **Note:** an event object is not copyable. e.g.
 
 ```c++
-	CppEvent::Event<> event1;
-	CppEvent::Event<> event2(event1);	// Error
-	CppEvent::Event<> event3;
-	event3 = event1;	// Error
+CppEvent::Event<> event1;
+CppEvent::Event<> event2(event1);	// Error
+CppEvent::Event<> event3;
+event3 = event1;	// Error
 ```
 
-## Connecting Events
+## Arguments
+
+Events can have arbitrary number of arguments (based on variadic templates support in C++11). Types of arguments are specified as arguments for template class `CppEvent::Event<>`.
+
+For example:
+
+```c++
+using namespace CppEvent;
+
+Event<Widget* sender, bool toggled> event1;
+Event<const String& str, size_t length> event2;
+```
+
+## Connect Event
 
 Events can be connected to event handlers. In libCppEvent, event
 handlers are member functions bound to the specific object. Internally libCppEvent implement delegate in a way inspired by
 [Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement) by JaeWook Choi.
 
-In libCppEvent you cannot connect event to any member function. You
+**Note:** You cannot connect event to *any* member function. You
 can only connect an event to member functions of a CppEvent::Observer
 or subclass. This design makes sure when the Observer object is
 deleted, all event connection will be removed safely.
@@ -86,10 +89,11 @@ deleted, all event connection will be removed safely.
 </div>
 
 Connection is established by Connect() method of the
-`CppEvent::Event<>`. The method requires 2 arguments.
+`CppEvent::Event<>`. The method requires 3 arguments.
 
-- A pointer to a CppEvent::Trackable object
-- A pointer to the member function of the receiver object
+- A pointer to a CppEvent::Trackable object (the base class of CppEvent::Observer).
+- A pointer to the member function of the receiver object.
+- The position where to insert the connection. Default is `-1`, which means append this new connection.
 
 **Example 2.** Connect a button to a label widget.
 
@@ -103,34 +107,88 @@ public:
 
     Dialog (Widget* parent);
 
-    void OnShowText ();
+    void OnUpdate ();
 };
 
 Button* btn = new Button;
 Label* lbl = new Label;
 
-btn->clicked().Connect(lbl, &Label::OnShowText);
+btn->clicked().Connect(lbl, &Label::OnUpdate);
 ```
 
-## Disconnecting Events
+### Multiple connection
 
-Use `Disconnect` method:
+**Note:** If you call the `Connect()` multiple times, it will create the same number of connections.
 
 ```c++
-	btn->clicked().Disconnect(lbl, &Label::OnShowText);
+btn->clicked().Connect(lbl, &Label::OnUpdate);  // 1
+btn->clicked().Connect(lbl, &Label::OnUpdate);  // 2
+btn->clicked().Connect(lbl, &Label::OnUpdate);  // 3
+// now the btn's clicked event has 3 connections
 ```
 
-## Arguments
+This is because the `Connect()` does not check if the delegate already exists, to
+provide the [multicast](#multicast).
 
-Events can have arbitrary number of arguments. Types of arguments are specified as arguments for template class `CppEvent::Event<>`.
+### The position to insert the connection
+
+`CppEvent::Event<>` holds a list to store connections, the third argument of `Connect()` assigns where to insert the new connection:
+
+- if >= 0, insert in order, so `0` will always push front the new connection.
+- if < 0, insert in reverse order, so `-1` (the default) will always push back the new connection.
+- You can assign any number (in `int`) of the position, so a large positive number is the same as push back, a very negative is the same as push front.
+
+## Fire event
+
+After an event is connected to a member function, you can fire the event at the appropriate time in your application, with the same variadic arguments you decalre the event.
+
+**Example 3.** Fire the button's `clicked` event.
+
+```c++
+class Button: public Widget
+{
+public:
+
+    // ...
+
+    // Event connection interface
+    inline CppEvent::Event<>& clicked ()
+    {return clicked_;}
+
+protected:
+
+  virtual void mouseDown (Input* input) override
+  {
+    // do sth...
+    clicked_.Fire();  // now fire the event
+  }
+
+private:
+
+    // Event implementation
+    CppEvent::Event<> clicked_;
+};
+```
+
+## Disconnect Event
+
+There're 2 methods for disconnecting from member function:
+
+- `DisconnectAll (T* obj, void (T::*method) (ParamTypes...))`
+- `DisconnectOnce (T* obj, void (T::*method) (ParamTypes...), int start_pos = -1)`
+
+The first one will remove all connections match the delegate to the member function.
+The second one will remove only once, from the start position argument.
 
 For example:
 
 ```c++
-	using namespace CppEvent;
-	
-	Event<Widget* sender, bool toggled> event1;
-	Event<const String& str, size_t length> event2;
+btn->clicked().Connect(lbl, &Label::OnUpdate);  // 1
+btn->clicked().Connect(lbl, &Label::OnUpdate);  // 2
+btn->clicked().Connect(lbl, &Label::OnUpdate);  // 3
+
+btn->clicked().DisconnectOnce(lbl, &Label::OnUpdate); // This will remove the #3 connection.
+btn->clicked().DisconnectAll(lbl, &Label::OnUpdate);  // This will remove the remaining #1,#2 connections.
 ```
 
 ## Observer
@@ -138,20 +196,22 @@ For example:
 You can disconnect the event when being invoked in an observer:
 
 ```c++
-	void Label::OnShowText (Button* sender)
+	void Label::OnUpdate (Button* sender)
 	{
-		sender->clicked().Disconnect(this, &Label::OnShowText);
+		sender->clicked().Disconnect(this, &Label::OnUpdate);
 	}
 ```
 
 You can delete this when being invoked:
 
 ```c++
-	void Label::OnShowText ()
+	void Label::OnUpdate ()
 	{
 		delete this;
 	}
 ```
+
+You can remove all in-connections by `CppEvent::Observer::RemoveAllInConnections()`.
 
 ## Multicast
 
@@ -161,6 +221,17 @@ You can delete this when being invoked:
 <img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/multicast.png" width = "400" alt="Example" align=center />
 </div>
 
+```c++
+Button* btn = new Button;
+Label* lbl1 = new Label;
+Label* lbl2 = new Label;
+Label* lbl3 = new Label;
+
+btn->clicked().Connect(lbl1, &Label::OnUpdate);
+btn->clicked().Connect(lbl2, &Label::OnUpdate);
+btn->clicked().Connect(lbl3, &Label::OnUpdate);
+```
+Now when fire the `clicked` event, all three `OnUpdate()` member functions in different objects will be invoked in order.
 
 ## Event Chaining
 
@@ -184,6 +255,22 @@ btn1->clicked().Connect(btn2->clicked());
 
 Click btn1 will fire `clicked()` event in btn2.
 
+You can disconnect the connection to another event by:
+
+- `DisconnectAll()`
+- `DisconnectOnce()`
+
+Same as the member function situation [above](#disconnect_event).
+
+For example:
+
+```c++
+btn1->clicked().DisconnectOnce(btn2->clicked());
+btn1->clicked().DisconnectAll(btn2->clicked());
+```
+
+**Note:** You can remove all connections to member functions and events with `RemoveAllOutConnections()`.
+
 ## Virtual Member Function
 
 Member function which is connected to an event can be virtual and abstract (pure
@@ -192,8 +279,7 @@ Member function which is connected to an event can be virtual and abstract (pure
 **Example 5.** Connect event to a virtual method
 
 ```c++
-
-class Widget: public CppEvent::Trackable;
+class Widget: public CppEvent::Observer;
 
 class AbstractDialog: public Widget
 {
@@ -201,10 +287,10 @@ public:
   AbstractDialog (Widget* parent)
   {
       ok_ = new Button;
-      ok->clicked().connect(this, &AbstractDialog::OnShowText);
+      ok->clicked().connect(this, &AbstractDialog::OnUpdate);
   }
 
-  virtual void OnShowText () = 0; // pure virtual
+  virtual void OnUpdate () = 0; // pure virtual
 
 private:
 
@@ -215,12 +301,11 @@ class Dialog: public AbstractDialog
 {
 public:
     Dialog (Widget* parent);
-    virtual void OnShowText () = override;
+    virtual void OnUpdate () = override;
 };
 
 AbstractDialog *dlg = new Dialog();
-btn1->clicked().Connect(dlg, &AbstractDialog::OnShowText);
-
+btn1->clicked().Connect(dlg, &AbstractDialog::OnUpdate);
 ```
 
 ## Complex Example
@@ -228,6 +313,10 @@ btn1->clicked().Connect(dlg, &AbstractDialog::OnShowText);
 <div  align="center">
 <img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/complex.png" width = "400" alt="Example" align=center />
 </div>
+
+## Performance
+
+Faster than boost::signal2 and Qt signal-slot.
 
 ## Advice On Multi-thread Programming
 
