@@ -24,6 +24,13 @@ Available cmake options:
 - `BUILD_UNIT_TEST`: A bool option to compile the unit test code. Default is `OFF`.
 - `WITH_QT5`: A bool option to compile test code to compare this project with Qt5 signal-slot. Default: `OFF`.
 
+An example to use all these options:
+```shell
+$ cmake ../ -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_UNIT_TEST=ON -DWITH_QT5=ON
+```
+
+**Note:** To compile test code to compare with boost::signals, you need to install boost signals dev package. To compile test code to compare with Qt signal slot, you need to install Qt5 package.
+
 ## Declare Event
 
 Use the template class `CppEvent::Event<>` to declare an event. In mose cases, you need to use it as a member variable in your class, you can put it in any area of `public`, `protected`, `private` as you want.
@@ -178,7 +185,7 @@ There're 2 methods for disconnecting from member function:
 - `DisconnectOnce (T* obj, void (T::*method) (ParamTypes...), int start_pos = -1)`
 
 The first one will remove all connections match the delegate to the member function.
-The second one will remove only once, from the start position argument.
+The second one will start to search the connection list forward or backward from the `start_pos`, and remove *only* the first one found.
 
 For example:
 
@@ -196,26 +203,26 @@ btn->clicked().DisconnectAll(lbl, &Label::OnUpdate);  // This will remove the re
 You can disconnect the event when being invoked in an observer:
 
 ```c++
-	void Label::OnUpdate (Button* sender)
-	{
-		sender->clicked().Disconnect(this, &Label::OnUpdate);
-	}
+void Label::OnUpdate (Button* sender)
+{
+	sender->clicked().Disconnect(this, &Label::OnUpdate);
+}
 ```
 
 You can delete this when being invoked:
 
 ```c++
-	void Label::OnUpdate ()
-	{
-		delete this;
-	}
+void Label::OnUpdate ()
+{
+	delete this;
+}
 ```
 
 You can remove all in-connections by `CppEvent::Observer::RemoveAllInConnections()`.
 
 ## Multicast
 
-**Note:** `CppEvent::Event<>` support multicast, when you fire an event, it will invoke all connected methods.
+**Note:** `CppEvent::Event<>` supports multicast, when you fire an event, it will invoke all connected methods.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/libCppEvent/blob/master/doc/graphics/multicast.png" width = "400" alt="Example" align=center />
@@ -284,17 +291,10 @@ class Widget: public CppEvent::Observer;
 class AbstractDialog: public Widget
 {
 public:
-  AbstractDialog (Widget* parent)
-  {
-      ok_ = new Button;
-      ok->clicked().connect(this, &AbstractDialog::OnUpdate);
-  }
+  AbstractDialog (Widget* parent);
 
   virtual void OnUpdate () = 0; // pure virtual
 
-private:
-
-  Button* ok_;
 };
 
 class Dialog: public AbstractDialog
