@@ -326,6 +326,28 @@ Faster than boost::signal2 and Qt signal-slot.
 
 ## Use Delegate Only
 
-You can also use `CppEvent::Delegate<>`.
+A delegate is an object that represents references to methods with a particular parameter list and return type. You can instantiate a delegate wit template class `CppEvent::Delegate<>`
+
+For example:
+
+```c++
+class Consumer
+{
+public:
+	// ...
+	
+	float foo (int arg1, int arg2);
+};
+
+Consumer obj;
+
+CppEvent::Delegate<float, int, int> delegate = CppEvent::Delegate<float, int, int>::from_method(&obj, &Consumer::foo);
+```
+
+You can invoke (or call) the method through the delegate instance:
+
+```c++
+float ret = delegate(1, 2);
+```
 
 *TBD*
