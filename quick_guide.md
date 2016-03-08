@@ -123,7 +123,7 @@ Label* lbl = new Label;
 btn->clicked().Connect(lbl, &Label::OnUpdate);
 ```
 
-### Multiple connection
+### Multiple Connections
 
 **Note:** If you call the `Connect()` multiple times, it will create the same number of connections.
 
@@ -137,7 +137,7 @@ btn->clicked().Connect(lbl, &Label::OnUpdate);  // 3
 This is because the `Connect()` does not check if the delegate already exists, to
 provide the [multicast](#multicast).
 
-### The position to insert the connection
+### Insert Position
 
 `CppEvent::Event<>` holds a list to store connections, the third argument of `Connect()` assigns where to insert the new connection:
 
@@ -145,7 +145,7 @@ provide the [multicast](#multicast).
 - if < 0, insert in reverse order, so `-1` (the default) will always push back the new connection.
 - You can assign any number (in `int`) of the position, so a large positive number is the same as push back, a very negative is the same as push front.
 
-## Fire event
+## Fire Event
 
 After an event is connected to a member function, you can fire the event at the appropriate time in your application, with the same variadic arguments you decalre the event.
 
@@ -320,6 +320,12 @@ Faster than boost::signal2 and Qt signal-slot.
 
 ## Advice On Multi-thread Programming
 
-**Warning:** By default, libCppEvent does not provide any protection in multi-thread environment. You should take care of the racecondition in your code.
+**Warning:** libCppEvent does not provide any protection in multi-thread environment. You should take care of the racecondition in your code.
+
+*TBD*
+
+## Use Delegate Only
+
+You can also use `CppEvent::Delegate<>`.
 
 *TBD*
