@@ -326,7 +326,13 @@ Faster than boost::signal2 and Qt signal-slot.
 
 ## Use Delegate Only
 
-A delegate is an object that represents references to methods with a particular parameter list and return type. You can instantiate a delegate wit template class `CppEvent::Delegate<>`
+A delegate is an object that represents references to methods with a particular
+parameter list and return type. You can instantiate a delegate with variadic
+template:
+
+```c++
+CppEvent::Delegate<typename ReturnType, typename ... ParamTypes>
+```
 
 For example:
 
@@ -335,8 +341,9 @@ class Consumer
 {
 public:
 	// ...
-	
+
 	float foo (int arg1, int arg2);
+        float constfoo (int arg1, int arg2) const;
 };
 
 Consumer obj;
@@ -350,4 +357,50 @@ You can invoke (or call) the method through the delegate instance:
 float ret = delegate(1, 2);
 ```
 
-*TBD*
+### Construct
+
+A delegate object can be constructed in different ways:
+
+```c++
+using namespace CppEvent;
+Delegate<float, int, int> d0; // Empty delegate
+Delegate<float, int, int> d1(&obj, &Consumer::foo); // Construct a delegate points to a method
+Delegate<float, int, int> d2(&obj, &Consumer::constfoot); // Construct a delegate points to a const method
+Delegate<float, int, int> d3 = Delegate<float, int, int>::from_method(&obj, &Consumer::foo);  // Construct with static method
+Delegate<float, int, int> d4 = Delegate<float, int, int>::from_method(&obj, &Consumer::constfoo);  // Construct with static method
+Delegate<float, int, int> d5 = d4;
+Delegate<float, int, int> d6(d5);
+```
+
+### Invoke
+
+Invoke the delegate with arguments:
+
+```c++
+float ret = d1(1, 2);
+```
+
+### Boolean
+
+The Delegate class override the `bool` operator, returns true if it's assigned a method.
+
+```c++
+if(d0) {} // false
+if(d1) {} // true
+```
+
+You can compare 2 delegates:
+
+```c++
+if(d0 == d1) {} // false
+if(d4 == d5) {} // true
+if(d3 != d4) {} // true
+if(d3 < d4) {} // no meaning, but necessary if you store a delegate in a unordered containers, e.g. std::set
+if(d3 > d4) {} // ditto
+```
+
+Or check if it points to the method:
+
+```c++
+if(d1.equal(&obj, &Consumer::foo)) {} // true
+```
