@@ -100,29 +100,29 @@ class Widget: public cppevent::Trackable
   void onInvalidUpdate (int arg1, int arg2);
 };
 ```
-**Note:** In `libcppevent`, events can only be connected to special methods whose first argument MUST be `const cppevent::Sender*`. The first argument works like a signature to mark this kind of method is an event handler and it can provide important information in runtime for fast process. So in the example above, only the `onValidUpdate` can be connected.
+**Note:** In `libcppevent`, events can only be connected to special methods whose first argument MUST be `const cppevent::Sender*`. The first argument works like a signature to mark this kind of method is an event handler, and it can provide important information in runtime for fast process. So in the example above, only the `onValidUpdate` can be connected.
 
 (If you do want to call any method, consider using `cppevent::Delegate`.)
 
 ## Connect Event
 
-Events can be connected to event handlers. In libcppevent, event
+Events can be connected to event handlers. In `libcppevent`, event
 handlers are member functions bound to the specific object. Internally libcppevent implement delegate in a way inspired by
 [Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement) by JaeWook Choi.
 
 **Note:** You cannot connect event to *any* member function. You
-can only connect an event to member functions of a cppevent::Observer
-or subclass. This design makes sure when the Observer object is
+can only connect an event to member functions of a `cppevent::Trackable`
+or subclass. This design makes sure when the `cppevent::Trackable` object is
 deleted, all event connection will be removed safely.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/libcppevent/blob/master/doc/graphics/example.png" width = "400" alt="Example" align=center />
 </div>
 
-Connection is established by Connect() method of the
-`cppevent::Event<>`. The method requires 3 arguments.
+Connection is established by the `connect()` method of the
+`cppevent::EventRef<>`. The method requires 3 arguments.
 
-- A pointer to a cppevent::Trackable object (the base class of cppevent::Observer).
+- A pointer to a `cppevent::Trackable` object.
 - A pointer to the member function of the receiver object.
 - The position where to insert the connection. Default is `-1`, which means append this new connection.
 
@@ -138,32 +138,32 @@ public:
 
     Dialog (Widget* parent);
 
-    void OnUpdate ();
+    void OnUpdate (const cppevent::Sender* sender);
 };
 
 Button* btn = new Button;
 Label* lbl = new Label;
 
-btn->clicked().Connect(lbl, &Label::OnUpdate);
+btn->clicked().connect(lbl, &Label::OnUpdate);
 ```
 
 ### Multiple Connections
 
-**Note:** If you call the `Connect()` multiple times, it will create the same number of connections.
+**Note:** If you call the `connect()` multiple times, it will create the same number of connections.
 
 ```c++
-btn->clicked().Connect(lbl, &Label::OnUpdate);  // 1
-btn->clicked().Connect(lbl, &Label::OnUpdate);  // 2
-btn->clicked().Connect(lbl, &Label::OnUpdate);  // 3
+btn->clicked().connect(lbl, &Label::OnUpdate);  // 1
+btn->clicked().connect(lbl, &Label::OnUpdate);  // 2
+btn->clicked().connect(lbl, &Label::OnUpdate);  // 3
 // now the btn's clicked event has 3 connections
 ```
 
-This is because the `Connect()` does not check if the delegate already exists, to
+This is because the `connect()` does not check if the delegate already exists, to
 provide the [multicast](#multicast).
 
 ### Insert Position
 
-`cppevent::Event<>` holds a list to store connections, the third argument of `Connect()` assigns where to insert the new connection:
+`cppevent::Event<>` holds a list to store connections, the third argument of `connect()` assigns where to insert the new connection:
 
 - if >= 0, insert in order, so `0` will always push front the new connection.
 - if < 0, insert in reverse order, so `-1` (the default) will always push back the new connection.
@@ -183,7 +183,7 @@ public:
     // ...
 
     // Event connection interface
-    inline cppevent::Event<>& clicked ()
+    inline cppevent::EventRef<> clicked ()
     {return clicked_;}
 
 protected:
@@ -205,8 +205,8 @@ private:
 
 There're 2 methods for disconnecting from member function:
 
-- `DisconnectAll (T* obj, void (T::*method) (ParamTypes...))`
-- `DisconnectOnce (T* obj, void (T::*method) (ParamTypes...), int start_pos = -1)`
+- `disconnect_all (T* obj, void (T::*method) (const cppevent::Sender*, ParamTypes...))`
+- `disconnect_once (T* obj, void (T::*method) (const cppevent::Sender*, ParamTypes...), int start_pos = -1)`
 
 The first one will remove all connections match the delegate to the member function.
 The second one will start to search the connection list forward or backward from the `start_pos`, and remove *only* the first one found.
@@ -214,35 +214,28 @@ The second one will start to search the connection list forward or backward from
 For example:
 
 ```c++
-btn->clicked().Connect(lbl, &Label::OnUpdate);  // 1
-btn->clicked().Connect(lbl, &Label::OnUpdate);  // 2
-btn->clicked().Connect(lbl, &Label::OnUpdate);  // 3
+btn->clicked().connect(lbl, &Label::OnUpdate);  // 1
+btn->clicked().connect(lbl, &Label::OnUpdate);  // 2
+btn->clicked().connect(lbl, &Label::OnUpdate);  // 3
 
-btn->clicked().DisconnectOnce(lbl, &Label::OnUpdate); // This will remove the #3 connection.
-btn->clicked().DisconnectAll(lbl, &Label::OnUpdate);  // This will remove the remaining #1,#2 connections.
+btn->clicked().disconnect_once(lbl, &Label::OnUpdate); // This will remove the #3 connection.
+btn->clicked().disconnect_all(lbl, &Label::OnUpdate);  // This will remove the remaining #1,#2 connections.
 ```
 
-## Observer
+## Connection control in Trackable
 
-You can disconnect the event when being invoked in an observer:
+You can disconnect the event when being invoked in an trackable object, but use `Unbind...(const Sender* sender, ...)`.
 
-```c++
-void Label::OnUpdate (Button* sender)
-{
-	sender->clicked().Disconnect(this, &Label::OnUpdate);
-}
-```
-
-You can delete this when being invoked:
+For example, you may want to delete self when received an event:
 
 ```c++
-void Label::OnUpdate ()
+void Label::OnUpdate (const cppevent::Sender* sender)
 {
+	UnbindOnce(sender);
+	
 	delete this;
 }
 ```
-
-You can remove all in-connections by `cppevent::Observer::RemoveAllInConnections()`.
 
 ## Multicast
 
@@ -258,16 +251,15 @@ Label* lbl1 = new Label;
 Label* lbl2 = new Label;
 Label* lbl3 = new Label;
 
-btn->clicked().Connect(lbl1, &Label::OnUpdate);
-btn->clicked().Connect(lbl2, &Label::OnUpdate);
-btn->clicked().Connect(lbl3, &Label::OnUpdate);
+btn->clicked().connect(lbl1, &Label::OnUpdate);
+btn->clicked().connect(lbl2, &Label::OnUpdate);
+btn->clicked().connect(lbl3, &Label::OnUpdate);
 ```
 Now when fire the `clicked` event, all three `OnUpdate()` member functions in different objects will be invoked in order.
 
 ## Event Chaining
 
-A `cppevent::Event<>` object can be used as an event handler too, as it's
-also a trackable object.
+A `cppevent::EventRef<>` object can be used as an event handler too, as the `cppevent::Event<>` is also a trackable object.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/libcppevent/blob/master/doc/graphics/eventchaining.png" width = "560" alt="Example" align=center />
@@ -280,7 +272,7 @@ also a trackable object.
 Button* btn1 = new Button;
 Button* btn2 = new Button;
 
-btn1->clicked().Connect(btn2->clicked());
+btn1->clicked().connect(btn2->clicked());
 
 ```
 
@@ -288,19 +280,19 @@ Click btn1 will fire `clicked()` event in btn2.
 
 You can disconnect the connection to another event by:
 
-- `DisconnectAll()`
-- `DisconnectOnce()`
+- `disconnect_all()`
+- `disconnect_once()`
 
 Same as the member function situation [above](#disconnect_event).
 
 For example:
 
 ```c++
-btn1->clicked().DisconnectOnce(btn2->clicked());
-btn1->clicked().DisconnectAll(btn2->clicked());
+btn1->clicked().disconnect_once(btn2->clicked());
+btn1->clicked().disconnect_all(btn2->clicked());
 ```
 
-**Note:** You can remove all connections to member functions and events with `RemoveAllOutConnections()`.
+**Note:** You can remove all connections to member functions and events with `disconnect_all()`.
 
 ## Virtual Member Function
 
@@ -317,7 +309,7 @@ class AbstractDialog: public Widget
 public:
   AbstractDialog (Widget* parent);
 
-  virtual void OnUpdate () = 0; // pure virtual
+  virtual void OnUpdate (const cppevent::Sender* sender) = 0; // pure virtual
 
 };
 
@@ -325,11 +317,11 @@ class Dialog: public AbstractDialog
 {
 public:
     Dialog (Widget* parent);
-    virtual void OnUpdate () = override;
+    virtual void OnUpdate (const cppevent::Sender* sender) = override;
 };
 
 AbstractDialog *dlg = new Dialog();
-btn1->clicked().Connect(dlg, &AbstractDialog::OnUpdate);
+btn1->clicked().connect(dlg, &AbstractDialog::OnUpdate);
 ```
 
 ## Complex Example
@@ -364,10 +356,10 @@ For example:
 class Consumer
 {
 public:
-	// ...
+  // ...
 
-	float foo (int arg1, int arg2);
-        float constfoo (int arg1, int arg2) const;
+  float foo (int arg1, int arg2);
+  float constfoo (int arg1, int arg2) const;
 };
 
 Consumer obj;
