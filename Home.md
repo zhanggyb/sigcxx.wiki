@@ -1,4 +1,4 @@
-Welcome to the libCppEvent wiki!
+Welcome to the `sigcxx` wiki!
 
 ------
 
