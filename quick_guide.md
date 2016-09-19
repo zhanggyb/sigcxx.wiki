@@ -20,9 +20,12 @@ library binary to `/usr/local/lib`.
 
 Available cmake options:
 
-- `CMAKE_INSTALL_PREFIX`: this is a built-in cmake option, which you can use to specify where to install the headers and library. Default is `/usr/local`.
-- `BUILD_UNIT_TEST`: A boolean option to compile the unit test code. Default is `OFF`.
-- `WITH_QT5`: A boolean option to compile test code to compare this project with Qt5 signal-slot. Default: `OFF`.
+- `CMAKE_INSTALL_PREFIX`: this is a built-in cmake option, which you can use to
+  specify where to install the headers and library. Default is `/usr/local`.
+- `BUILD_UNIT_TEST`: A boolean option to compile the unit test code. Default is
+  `OFF`.
+- `WITH_QT5`: A boolean option to compile test code to compare this project with
+  Qt5 signal-slot. Default: `OFF`.
 
 An example to use all these options:
 
@@ -30,17 +33,23 @@ An example to use all these options:
 $ cmake ../ -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_UNIT_TEST=ON -DWITH_QT5=ON
 ```
 
-**Note:** To compile test code to compare with boost::signals, you need to install boost signals dev package. To compile test code to compare with Qt signal slot, you need to install Qt5 package.
+**Note:** To compile test code to compare with boost::signals, you need to
+  install boost signals dev package. To compile test code to compare with Qt
+  signal slot, you need to install Qt5 package.
 
 
 ## Declare Signal
 
-Use the template class `sigcxx::Signal<>` to declare an event. In most cases, you need to use it as a member variable in your class, you can put it in any area of `public`, `protected`, `private` as you want. But the recommended way to expose the event to public is return a `cpsigcxxSignalRef<>` in a public member function, which give a reference to event object.
+Use the template class `sigcxx::Signal<>` to declare a signal. In most cases,
+you need to use it as a member variable in your class, you can put it in any
+area of `public`, `protected`, `private` as you want. But the recommended way to
+expose the signal to public is return a `sigcxx::SignalRef<>` in a public member
+function, which give a reference to signal object.
 
-For example, suppose you are developing a GUI project, you may need a
-`clicked` event in a button class:
+For example, suppose you are developing a GUI project, you may need a `clicked`
+signal in a button class:
 
-**Example 1.** Button class with 'clicked' event
+**Example 1.** Button class with 'clicked' signal
 
 ```c++
 class Button: public Widget
@@ -60,7 +69,7 @@ private:
 };
 ```
 
-**Note:** an event object is not copyable. e.g.
+**Note:** a signal object is not copyable. e.g.
 
 ```c++
 sigcxx::Signal<> event1;
@@ -71,7 +80,9 @@ event3 = event1;	// Error
 
 ## Arguments
 
-Signals can have arbitrary number of arguments (based on variadic templates support in C++11). Types of arguments are specified as arguments for template class `sigcxx::Signal<>`.
+Signals can have arbitrary number of arguments (based on variadic templates
+support in C++11). Types of arguments are specified as arguments for template
+class `sigcxx::Signal<>`.
 
 For example:
 
@@ -84,7 +95,8 @@ Signal<const String&, size_t> event2;
 
 ## Trackable object
 
-An event can only be connected to an object (event handler) which inherits from `sigcxx::Trackable` or its subclass.
+A signal can only be connected to an object (event handler) which inherits from
+`sigcxx::Trackable` or its subclass.
 
 Here's a simple example to define a `Widget` class:
 
@@ -100,20 +112,27 @@ class Widget: public sigcxx::Trackable
   void onInvalidUpdate (int arg1, int arg2);
 };
 ```
-**Note:** In `sigcxx`, events can only be connected to special methods whose first argument MUST be `const sigcxx::Sender*`. The first argument works like a signature to mark this kind of method is an event handler, and it can provide important information in runtime for fast process. So in the example above, only the `onValidUpdate` can be connected.
+
+**Note:** In `sigcxx`, signals can only be connected to special methods whose
+  first argument MUST be `const sigcxx::Sender*`. The first argument works like
+  a signature to mark this kind of method is an event handler, and it can
+  provide important information in runtime for fast process. So in the example
+  above, only the `onValidUpdate` can be connected.
 
 (If you do want to call any method, consider using `sigcxx::Delegate`.)
 
 ## Connect Signal
 
-Signals can be connected to event handlers. In `sigcxx`, event
-handlers are member functions bound to the specific object. Internally sigcxx implement delegate in a way inspired by
-[Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement) by JaeWook Choi.
+Signals can be connected to signal handlers. In `sigcxx`, signal handlers are
+member functions bound to the specific object. Internally sigcxx implement
+delegate in a way inspired by
+[Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement)
+by JaeWook Choi.
 
-**Note:** You cannot connect event to *any* member function. You
-can only connect an event to member functions of a `sigcxx::Trackable`
-or subclass. This design makes sure when the `sigcxx::Trackable` object is
-deleted, all event connection will be removed safely.
+**Note:** You cannot connect signal to *any* member function. You can only
+connect an event to member functions of a `sigcxx::Trackable` or subclass. This
+design makes sure when the `sigcxx::Trackable` object is deleted, all signal
+connections will be removed safely.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/sigcxx/blob/master/doc/graphics/example.png" width = "400" alt="Example" align=center />
@@ -124,7 +143,8 @@ Connection is established by the `connect()` method of the
 
 - A pointer to a `sigcxx::Trackable` object.
 - A pointer to the member function of the receiver object.
-- The position where to insert the connection. Default is `-1`, which means append this new connection.
+- The position where to insert the connection. Default is `-1`, which means
+  append this new connection.
 
 **Example 2.** Connect a button to a label widget.
 
@@ -149,31 +169,37 @@ btn->clicked().connect(lbl, &Label::OnUpdate);
 
 ### Multiple Connections
 
-**Note:** If you call the `connect()` multiple times, it will create the same number of connections.
+**Note:** If you call the `connect()` multiple times, it will create the same
+  number of connections.
 
 ```c++
 btn->clicked().connect(lbl, &Label::OnUpdate);  // 1
 btn->clicked().connect(lbl, &Label::OnUpdate);  // 2
 btn->clicked().connect(lbl, &Label::OnUpdate);  // 3
-// now the btn's clicked event has 3 connections
+// now the btn's 'clicked' signal has 3 connections
 ```
 
-This is because the `connect()` does not check if the delegate already exists, to
-provide the [multicast](#multicast).
+This is because the `connect()` does not check if the delegate already exists,
+to provide the [multicast](#multicast).
 
 ### Insert Position
 
-`sigcxx::Signal<>` holds a list to store connections, the third argument of `connect()` assigns where to insert the new connection:
+`sigcxx::Signal<>` holds a list to store connections, the third argument of
+`connect()` assigns where to insert the new connection:
 
 - if >= 0, insert in order, so `0` will always push front the new connection.
-- if < 0, insert in reverse order, so `-1` (the default) will always push back the new connection.
-- You can assign any number (in `int`) of the position, so a large positive number is the same as push back, a very negative is the same as push front.
+- if < 0, insert in reverse order, so `-1` (the default) will always push back
+  the new connection.
+- You can assign any number (in `int`) of the position, so a large positive
+  number is the same as push back, a very negative is the same as push front.
 
 ## Emit Signal
 
-After an event is connected to a member function, you can fire the event at the appropriate time in your application, with the same variadic arguments you decalre the event.
+After a signal is connected to a member function, you can emit the signal at the
+appropriate time in your application, with the same variadic arguments you
+decalre the signal.
 
-**Example 3.** Fire the button's `clicked` event.
+**Example 3.** Fire the button's `clicked` signal.
 
 ```c++
 class Button: public Widget
@@ -191,7 +217,7 @@ protected:
   virtual void mouseDown (Input* input) override
   {
     // do sth...
-    clicked_.Fire();  // now fire the event
+    clicked_.Emit();  // now emit the signal
   }
 
 private:
@@ -205,11 +231,14 @@ private:
 
 There're 2 methods for disconnecting from member function:
 
-- `disconnect_all (T* obj, void (T::*method) (const sigcxx::Sender*, ParamTypes...))`
-- `disconnect_once (T* obj, void (T::*method) (const sigcxx::Sender*, ParamTypes...), int start_pos = -1)`
+- `disconnect_all (T* obj, void (T::*method) (const sigcxx::Sender*,
+  ParamTypes...))`
+- `disconnect_once (T* obj, void (T::*method) (const sigcxx::Sender*,
+  ParamTypes...), int start_pos = -1)`
 
-The first one will remove all connections match the delegate to the member function.
-The second one will start to search the connection list forward or backward from the `start_pos`, and remove *only* the first one found.
+The first one will remove all connections match the delegate to the member
+function.  The second one will start to search the connection list forward or
+backward from the `start_pos`, and remove *only* the first one found.
 
 For example:
 
@@ -224,9 +253,10 @@ btn->clicked().disconnect_all(lbl, &Label::OnUpdate);  // This will remove the r
 
 ## Connection control in Trackable
 
-You can disconnect the event when being invoked in an trackable object, but use `Unbind...(const Sender* sender, ...)`.
+You can disconnect the signal when being invoked in an trackable object, but use
+`Unbind...(const Sender* sender, ...)`.
 
-For example, you may want to delete self when received an event:
+For example, you may want to delete self when received a signal:
 
 ```c++
 void Label::OnUpdate (const sigcxx::Sender* sender)
@@ -239,11 +269,12 @@ void Label::OnUpdate (const sigcxx::Sender* sender)
 
 ## Multicast
 
-**Note:** `sigcxx::Signal<>` supports multicast, when you fire an event, it will invoke all connected methods.
+**Note:** `sigcxx::Signal<>` supports multicast, when you fire a signal, it will
+  invoke all connected methods.
 
-<div  align="center">
-<img src="https://github.com/zhanggyb/sigcxx/blob/master/doc/graphics/multicast.png" width = "400" alt="Example" align=center />
-</div>
+<div align="center"><img
+src="https://github.com/zhanggyb/sigcxx/blob/master/doc/graphics/multicast.png"
+width = "400" alt="Example" align=center /></div>
 
 ```c++
 Button* btn = new Button;
@@ -255,15 +286,18 @@ btn->clicked().connect(lbl1, &Label::OnUpdate);
 btn->clicked().connect(lbl2, &Label::OnUpdate);
 btn->clicked().connect(lbl3, &Label::OnUpdate);
 ```
-Now when fire the `clicked` event, all three `OnUpdate()` member functions in different objects will be invoked in order.
+
+Now when fire the `clicked` signal, all three `OnUpdate()` member functions in
+different objects will be invoked in order.
 
 ## Signal Chaining
 
-A `sigcxx::SignalRef<>` object can be used as an event handler too, as the `sigcxx::Signal<>` is also a trackable object.
+A `sigcxx::SignalRef<>` object can be used as an signal handler too, as the
+`sigcxx::Signal<>` is also a trackable object.
 
-<div  align="center">
-<img src="https://github.com/zhanggyb/sigcxx/blob/master/doc/graphics/eventchaining.png" width = "560" alt="Example" align=center />
-</div>
+<div align="center"><img
+src="https://github.com/zhanggyb/sigcxx/blob/master/doc/graphics/eventchaining.png"
+width = "560" alt="Example" align=center /></div>
 
 **Example 4.** Signal chaining
 
@@ -276,14 +310,14 @@ btn1->clicked().connect(btn2->clicked());
 
 ```
 
-Click btn1 will fire `clicked()` event in btn2.
+Click btn1 will fire `clicked()` signal in btn2.
 
-You can disconnect the connection to another event by:
+You can disconnect the connection to another signal by:
 
 - `disconnect_all()`
 - `disconnect_once()`
 
-Same as the member function situation [above](#disconnect_event).
+Same as the member function situation [above](#disconnect_signal).
 
 For example:
 
@@ -292,14 +326,15 @@ btn1->clicked().disconnect_once(btn2->clicked());
 btn1->clicked().disconnect_all(btn2->clicked());
 ```
 
-**Note:** You can remove all connections to member functions and events with `disconnect_all()`.
+**Note:** You can remove all connections to member functions and signals with
+  `disconnect_all()`.
 
 ## Virtual Member Function
 
-Member function which is connected to an event can be virtual and abstract (pure
+Member function which is connected to a signal can be virtual and abstract (pure
   virtual).
 
-**Example 5.** Connect event to a virtual method
+**Example 5.** Connect signal to a virtual method
 
 ```c++
 class Widget: public sigcxx::Observer;
@@ -336,7 +371,8 @@ Faster than boost::signal2 and Qt signal-slot.
 
 ## Advice On Multi-thread Programming
 
-**Warning:** sigcxx does not provide any protection in multi-thread environment. You should take care of the racecondition in your code.
+**Warning:** sigcxx does not provide any protection in multi-thread
+  environment. You should take care of the racecondition in your code.
 
 *TBD*
 
@@ -398,7 +434,8 @@ float ret = d1(1, 2);
 
 ### Boolean
 
-The Delegate class override the `bool` operator, returns true if it's assigned a method.
+The Delegate class override the `bool` operator, returns true if it's assigned a
+method.
 
 ```c++
 if(d0) {} // false
