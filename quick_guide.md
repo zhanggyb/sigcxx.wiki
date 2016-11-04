@@ -106,7 +106,7 @@ class Widget: public sigcxx::Trackable
   // ...
   
   // A public method to receive event from sigcxx::Signal<int, int>
-  void onValidUpdate (const sigcxx::Sender* sender, int arg1, int arg2);
+  void onValidUpdate (int arg1, int arg2, const sigcxx::Slot* slot = nullptr);
   
   // A regular method
   void onInvalidUpdate (int arg1, int arg2);
@@ -114,10 +114,29 @@ class Widget: public sigcxx::Trackable
 ```
 
 **Note:** In `sigcxx`, signals can only be connected to special methods whose
-  first argument MUST be `const sigcxx::Sender*`. The first argument works like
-  a signature to mark this kind of method is an event handler, and it can
+  last argument MUST be `const sigcxx::Slot*`. It works like
+  a signature to mark this kind of method is a slot, and it can
   provide important information in runtime for fast process. So in the example
   above, only the `onValidUpdate` can be connected.
+
+There's a typedef of `sigcxx::SLOT` in `sigcxx` you can use:
+
+```c++
+typedef const Slot *SLOT;
+```
+
+Or you may use a macro to make the slot method cleaner:
+
+```c++
+#define __SLOT__ const sigcxx::Slot* slot = nullptr
+
+class Widget: public sigcxx::Trackable
+{
+  // ...
+  
+  void onValidUpdate (int arg1, int arg2, __SLOT__);
+};
+```
 
 (If you do want to call any method, consider using `sigcxx::Delegate`.)
 
@@ -129,10 +148,9 @@ delegate in a way inspired by
 [Fast C++ Delegate: Boost.Function 'drop-in' replacement and multicast](http://www.codeproject.com/Articles/18389/Fast-C-Delegate-Boost-Function-drop-in-replacement)
 by JaeWook Choi.
 
-**Note:** You cannot connect signal to *any* member function. You can only
-connect an event to member functions of a `sigcxx::Trackable` or subclass. This
-design makes sure when the `sigcxx::Trackable` object is deleted, all signal
-connections will be removed safely.
+**Note:** Again, you cannot connect signal to *any* member function. You can
+ only connect an event to member functions of a `sigcxx::Trackable` or subclass.
+ This design makes sure when the `sigcxx::Trackable` object is deleted, all signal connections will be removed safely.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/sigcxx/blob/master/doc/graphics/example.png" width = "400" alt="Example" align=center />
@@ -158,7 +176,7 @@ public:
 
     Dialog (Widget* parent);
 
-    void OnUpdate (const sigcxx::Sender* sender);
+    void OnUpdate (__SLOT__);
 };
 
 Button* btn = new Button;
@@ -231,10 +249,8 @@ private:
 
 There're 2 methods for disconnecting from member function:
 
-- `disconnect_all (T* obj, void (T::*method) (const sigcxx::Sender*,
-  ParamTypes...))`
-- `disconnect_once (T* obj, void (T::*method) (const sigcxx::Sender*,
-  ParamTypes...), int start_pos = -1)`
+- `disconnect_all (T* obj, void (T::*method) (ParamTypes..., SLOT))`
+- `disconnect_once (T* obj, void (T::*method) (ParamTypes..., SLOT), int start_pos = -1)`
 
 The first one will remove all connections match the delegate to the member
 function.  The second one will start to search the connection list forward or
@@ -254,14 +270,14 @@ btn->clicked().disconnect_all(lbl, &Label::OnUpdate);  // This will remove the r
 ## Connection control in Trackable
 
 You can disconnect the signal when being invoked in an trackable object, but use
-`Unbind...(const Sender* sender, ...)`.
+`Unbind...(..., SLOT)`.
 
 For example, you may want to delete self when received a signal:
 
 ```c++
-void Label::OnUpdate (const sigcxx::Sender* sender)
+void Label::OnUpdate (sigcxx::SLOT slot)
 {
-	UnbindOnce(sender);
+	UnbindOnce(slot);
 	
 	delete this;
 }
@@ -344,7 +360,7 @@ class AbstractDialog: public Widget
 public:
   AbstractDialog (Widget* parent);
 
-  virtual void OnUpdate (const sigcxx::Sender* sender) = 0; // pure virtual
+  virtual void OnUpdate (__SLOT__) = 0; // pure virtual
 
 };
 
@@ -352,7 +368,7 @@ class Dialog: public AbstractDialog
 {
 public:
     Dialog (Widget* parent);
-    virtual void OnUpdate (const sigcxx::Sender* sender) = override;
+    virtual void OnUpdate (__SLOT__) = override;
 };
 
 AbstractDialog *dlg = new Dialog();
