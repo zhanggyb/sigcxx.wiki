@@ -49,7 +49,7 @@ function, which give a reference to signal object.
 For example, suppose you are developing a GUI project, you may need a `clicked`
 signal in a button class:
 
-**Example 1.** Button class with 'clicked' signal
+**Example 1.** Button class with a 'clicked' signal
 
 ```c++
 class Button: public Widget
@@ -59,8 +59,7 @@ public:
     // ...
 
     // Signal connection interface
-    inline sigcxx::SignalRef<> clicked ()
-    {return clicked_;}
+    sigcxx::SignalRef<> clicked () { return clicked_; }
 
 private:
 
@@ -114,21 +113,23 @@ class Widget: public sigcxx::Trackable
 ```
 
 **Note:** In `sigcxx`, signals can only be connected to special methods whose
-  last argument MUST be `const sigcxx::Slot*`. It works like
-  a signature to mark this kind of method is a slot, and it can
-  provide important information in runtime for fast process. So in the example
-  above, only the `onValidUpdate` can be connected.
+  last argument MUST be `const sigcxx::Slot*`. It works like a signature to mark
+  this kind of method is a slot, and it can provide important information in
+  runtime for fast process. So in the example above, only the `onValidUpdate`
+  can be connected.
 
 There's a typedef of `sigcxx::SLOT` in `sigcxx` you can use:
 
 ```c++
-typedef const Slot *SLOT;
+namespace sigcxx {
+  typedef Slot *SLOT;
+}
 ```
 
 Or you may use a macro to make the slot method cleaner:
 
 ```c++
-#define __SLOT__ const sigcxx::Slot* slot = nullptr
+#define __SLOT__ sigcxx::Slot* slot = nullptr
 
 class Widget: public sigcxx::Trackable
 {
@@ -150,13 +151,14 @@ by JaeWook Choi.
 
 **Note:** Again, you cannot connect signal to *any* member function. You can
  only connect an event to member functions of a `sigcxx::Trackable` or subclass.
- This design makes sure when the `sigcxx::Trackable` object is deleted, all signal connections will be removed safely.
+ This design makes sure when the `sigcxx::Trackable` object is deleted, all
+ signal connections will be removed safely.
 
 <div  align="center">
 <img src="https://github.com/zhanggyb/sigcxx/blob/master/doc/graphics/example.png" width = "400" alt="Example" align=center />
 </div>
 
-Connection is established by the `connect()` method of the
+Connection is established by the `Connect()` method of the
 `sigcxx::SignalRef<>`. The method requires 3 arguments.
 
 - A pointer to a `sigcxx::Trackable` object.
@@ -179,26 +181,26 @@ public:
     void OnUpdate (__SLOT__);
 };
 
-Button* btn = new Button;
-Label* lbl = new Label;
+Button* button = new Button;
+Label* label = new Label;
 
-btn->clicked().connect(lbl, &Label::OnUpdate);
+button->clicked().Connect(label, &Label::OnUpdate);
 ```
 
 ### Multiple Connections
 
-**Note:** If you call the `connect()` multiple times, it will create the same
+**Note:** If you call the `Connect()` multiple times, it will create the same
   number of connections.
 
 ```c++
-btn->clicked().connect(lbl, &Label::OnUpdate);  // 1
-btn->clicked().connect(lbl, &Label::OnUpdate);  // 2
-btn->clicked().connect(lbl, &Label::OnUpdate);  // 3
-// now the btn's 'clicked' signal has 3 connections
+button->clicked().connect(label, &Label::OnUpdate);  // 1
+button->clicked().connect(label, &Label::OnUpdate);  // 2
+button->clicked().connect(label, &Label::OnUpdate);  // 3
+// now the button's 'clicked' signal has 3 connections
 ```
 
-This is because the `connect()` does not check if the delegate already exists,
-to provide the [multicast](#multicast).
+This is because the `Connect()` does not check if the delegate already exists,
+this is used to provide the [multicast](#multicast).
 
 ### Insert Position
 
@@ -227,8 +229,7 @@ public:
     // ...
 
     // Signal connection interface
-    inline sigcxx::SignalRef<> clicked ()
-    {return clicked_;}
+    sigcxx::SignalRef<> clicked () { return clicked_; }
 
 protected:
 
@@ -247,45 +248,53 @@ private:
 
 ## Disconnect Signal
 
-There're 2 methods for disconnecting from member function:
+To disconnect the signals, use:
 
-- `disconnect_all (T* obj, void (T::*method) (ParamTypes..., SLOT))`
-- `disconnect_once (T* obj, void (T::*method) (ParamTypes..., SLOT), int start_pos = -1)`
+- `DisconnectAll (T* obj, void (T::*method) (ParamTypes..., SLOT))`
+- `Disconnect (T* obj, void (T::*method) (ParamTypes..., SLOT), int start_pos, int counts)`
 
 The first one will remove all connections match the delegate to the member
-function.  The second one will start to search the connection list forward or
-backward from the `start_pos`, and remove *only* the first one found.
+function. The second one will start to search the connection list forward or
+backward from the `start_pos`, and remove the maximal `counts` number of
+connections.
 
 For example:
 
 ```c++
-btn->clicked().connect(lbl, &Label::OnUpdate);  // 1
-btn->clicked().connect(lbl, &Label::OnUpdate);  // 2
-btn->clicked().connect(lbl, &Label::OnUpdate);  // 3
+button->clicked().Connect(lbl, &Label::OnUpdate);  // #1
+button->clicked().Connect(lbl, &Label::OnUpdate);  // #2
+button->clicked().Connect(lbl, &Label::OnUpdate);  // #3
 
-btn->clicked().disconnect_once(lbl, &Label::OnUpdate); // This will remove the #3 connection.
-btn->clicked().disconnect_all(lbl, &Label::OnUpdate);  // This will remove the remaining #1,#2 connections.
+button->clicked().Disconnect(label, &Label::OnUpdate); // This will remove the #3 connection.
+button->clicked().DisconnectAll(lbl, &Label::OnUpdate);  // This will remove the remaining #1,#2 connections.
 ```
 
 ## Connection control in Trackable
 
-You can disconnect the signal when being invoked in an trackable object, but use
-`Unbind...(..., SLOT)`.
-
-For example, you may want to delete self when received a signal:
+You can delete the current trackable object in the slot method.
 
 ```c++
-void Label::OnUpdate (sigcxx::SLOT slot)
+void Label::OnUpdate (sigcxx::SLOT /* slot */)
 {
-	UnbindOnce(slot);
-	
-	delete this;
+  delete this;
+}
+```
+
+And in the slot method, you can still use `Disconnect()`, `DisconnectAll()`, or
+`UnbindAll()`, `Unbind()` provided by `sigcxx::Trackable`.
+
+```c++
+void Label::OnUpdate (sigcxx::SLOT /* slot */)
+{
+  if (condition) {
+     UnbindAll(&Label::OnUpdate);
+  }
 }
 ```
 
 ## Multicast
 
-**Note:** `sigcxx::Signal<>` supports multicast, when you fire a signal, it will
+**Note:** `sigcxx::Signal<>` supports multicast, when you emit a signal, it will
   invoke all connected methods.
 
 <div align="center"><img
@@ -298,17 +307,17 @@ Label* lbl1 = new Label;
 Label* lbl2 = new Label;
 Label* lbl3 = new Label;
 
-btn->clicked().connect(lbl1, &Label::OnUpdate);
-btn->clicked().connect(lbl2, &Label::OnUpdate);
-btn->clicked().connect(lbl3, &Label::OnUpdate);
+btn->clicked().Connect(lbl1, &Label::OnUpdate);
+btn->clicked().Connect(lbl2, &Label::OnUpdate);
+btn->clicked().Connect(lbl3, &Label::OnUpdate);
 ```
 
-Now when fire the `clicked` signal, all three `OnUpdate()` member functions in
+Now when emit the `clicked` signal, all three `OnUpdate()` member functions in
 different objects will be invoked in order.
 
 ## Signal Chaining
 
-A `sigcxx::SignalRef<>` object can be used as an signal handler too, as the
+A `sigcxx::Signal<>` object can be used as an signal handler too, as the
 `sigcxx::Signal<>` is also a trackable object.
 
 <div align="center"><img
@@ -322,28 +331,30 @@ width = "560" alt="Example" align=center /></div>
 Button* btn1 = new Button;
 Button* btn2 = new Button;
 
-btn1->clicked().connect(btn2->clicked());
+btn1->clicked().Connect(btn2->clicked_);
 
 ```
 
-Click btn1 will fire `clicked()` signal in btn2.
+**Note:**, here I suppose the `clicked_` signal in btn2 is accessable.
+
+Click btn1 will emit `clicked_` signal in btn2.
 
 You can disconnect the connection to another signal by:
 
-- `disconnect_all()`
-- `disconnect_once()`
+- `DisconnectAll()`
+- `Disconnect()`
 
 Same as the member function situation [above](#disconnect_signal).
 
 For example:
 
 ```c++
-btn1->clicked().disconnect_once(btn2->clicked());
-btn1->clicked().disconnect_all(btn2->clicked());
+btn1->clicked().DisconnectOnce(btn2->clicked_);
+btn1->clicked().DisconnectAll(btn2->clicked_);
 ```
 
 **Note:** You can remove all connections to member functions and signals with
-  `disconnect_all()`.
+  `DisconnectAll()`.
 
 ## Virtual Member Function
 
@@ -372,7 +383,7 @@ public:
 };
 
 AbstractDialog *dlg = new Dialog();
-btn1->clicked().connect(dlg, &AbstractDialog::OnUpdate);
+btn1->clicked().Connect(dlg, &AbstractDialog::OnUpdate);
 ```
 
 ## Complex Example
@@ -399,7 +410,7 @@ parameter list and return type. You can instantiate a delegate with variadic
 template:
 
 ```c++
-sigcxx::Delegate<typename ReturnType, typename ... ParamTypes>
+sigcxx::Delegate<typename ReturnType (typename ... ParamTypes)>
 ```
 
 For example:
@@ -416,7 +427,7 @@ public:
 
 Consumer obj;
 
-sigcxx::Delegate<float, int, int> delegate = sigcxx::Delegate<float, int, int>::from_method(&obj, &Consumer::foo);
+sigcxx::Delegate<float (int, int)> delegate = sigcxx::Delegate<float (int, int)>::FromMethod(&obj, &Consumer::foo);
 ```
 
 You can invoke (or call) the method through the delegate instance:
@@ -431,13 +442,13 @@ A delegate object can be constructed in different ways:
 
 ```c++
 using namespace sigcxx;
-Delegate<float, int, int> d0; // Empty delegate
-Delegate<float, int, int> d1(&obj, &Consumer::foo); // Construct a delegate points to a method
-Delegate<float, int, int> d2(&obj, &Consumer::constfoot); // Construct a delegate points to a const method
-Delegate<float, int, int> d3 = Delegate<float, int, int>::from_method(&obj, &Consumer::foo);  // Construct with static method
-Delegate<float, int, int> d4 = Delegate<float, int, int>::from_method(&obj, &Consumer::constfoo);  // Construct with static method
-Delegate<float, int, int> d5 = d4;
-Delegate<float, int, int> d6(d5);
+Delegate<float (int, int)> d0; // Empty delegate
+Delegate<float (int, int)> d1(&obj, &Consumer::foo); // Construct a delegate points to a method
+Delegate<float (int, int)> d2(&obj, &Consumer::constfoot); // Construct a delegate points to a const method
+Delegate<float (int, int)> d3 = Delegate<float, int, int>::from_method(&obj, &Consumer::foo);  // Construct with static method
+Delegate<float (int, int)> d4 = Delegate<float, int, int>::from_method(&obj, &Consumer::constfoo);  // Construct with static method
+Delegate<float (int, int)> d5 = d4;
+Delegate<float (int, int)> d6(d5);
 ```
 
 ### Invoke
@@ -471,5 +482,5 @@ if(d3 > d4) {} // ditto
 Or check if it points to the method:
 
 ```c++
-if(d1.equal(&obj, &Consumer::foo)) {} // true
+if(d1.Equal(&obj, &Consumer::foo)) {} // true
 ```
