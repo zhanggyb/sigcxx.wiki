@@ -193,9 +193,9 @@ button->clicked().Connect(label, &Label::OnUpdate);
   number of connections.
 
 ```c++
-button->clicked().connect(label, &Label::OnUpdate);  // 1
-button->clicked().connect(label, &Label::OnUpdate);  // 2
-button->clicked().connect(label, &Label::OnUpdate);  // 3
+button->clicked().Connect(label, &Label::OnUpdate);  // 1
+button->clicked().Connect(label, &Label::OnUpdate);  // 2
+button->clicked().Connect(label, &Label::OnUpdate);  // 3
 // now the button's 'clicked' signal has 3 connections
 ```
 
